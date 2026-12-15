@@ -84,6 +84,7 @@ nav { display: flex; align-items: center; justify-content: space-between; height
 
 /* ---------- Accueil ---------- */
 .hero {
+  position: relative; overflow: hidden;
   padding: 96px 0 80px;
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
@@ -112,6 +113,17 @@ nav { display: flex; align-items: center; justify-content: space-between; height
 .btn-ghost { color: var(--accent); background: transparent; }
 .btn:hover { text-decoration: none; filter: brightness(1.08); }
 
+/* ---------- Bras robotisé (animation du prénom) ---------- */
+.arm { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: none; overflow: hidden; }
+.arm.on { display: block; }
+.a-out { stroke: var(--copper); stroke-width: 14; stroke-linecap: round; }
+.a-in { stroke: var(--accent); stroke-width: 7; stroke-linecap: round; }
+.a-joint { fill: var(--surface); stroke: var(--copper); stroke-width: 3; }
+.a-metal { fill: var(--copper); }
+.a-letter { fill: var(--text); }
+.arm-on .ltr:not(.in) { opacity: 0; }
+@media (max-width: 760px) { .a-out { stroke-width: 10; } .a-in { stroke-width: 4; } }
+
 /* ---------- Sections ---------- */
 section { padding: 80px 0; }
 .section-title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 36px; }
@@ -128,30 +140,7 @@ section { padding: 80px 0; }
 .facts dd:last-child { margin-bottom: 0; }
 
 /* Projets */
-.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
-.filter {
-  font-family: "IBM Plex Mono", monospace; font-size: 0.85rem;
-  padding: 6px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
-}
-.filter.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-.projects-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
-.projects-head .filters { margin-bottom: 0; }
-.arrows { display: flex; gap: 8px; }
-.arrow {
-  width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.1rem;
-  border: 1px solid var(--line); background: var(--bg); color: var(--accent);
-}
-.arrow:hover { border-color: var(--accent); }
-.arrow:disabled { opacity: 0.35; cursor: default; border-color: var(--line); }
-.projects {
-  display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory;
-  scroll-behavior: smooth; padding: 4px 2px 18px; scrollbar-width: thin;
-  scrollbar-color: var(--accent) transparent;
-}
-.projects::-webkit-scrollbar { height: 6px; }
-.projects::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
-.projects .card { flex: 0 0 320px; scroll-snap-align: start; }
+.projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
   overflow: hidden; display: flex; flex-direction: column;
@@ -250,7 +239,6 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
   .about { grid-template-columns: 1fr; gap: 28px; }
   .hero { padding: 64px 0 56px; }
   section { padding: 56px 0; }
-  .projects .card { flex-basis: 82%; }
   /* Tableau des compétences en liste sur mobile */
   .comp-table thead { display: none; }
   .comp-table, .comp-table tbody, .comp-table tr, .comp-table td { display: block; width: 100%; }
@@ -262,7 +250,6 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
     display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 0.75rem;
     color: var(--accent); background: var(--accent-soft); padding: 1px 8px; border-radius: 999px; white-space: nowrap; align-self: center;
   }
-  .arrows { display: none; }
   .contact-box { padding: 36px 20px; }
 }
 </style>
@@ -294,12 +281,13 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
 <!-- =====================================================
      ACCUEIL : remplace le nom, le parcours et la recherche
      ===================================================== -->
-<div class="hero">
+<div class="hero" id="hero">
+  <svg class="arm" id="arm" aria-hidden="true" focusable="false"></svg>
   <div class="wrap">
     <div class="tag">Recherche une alternance · septembre 2027</div>
-    <h1>Maxime JESTIN<br><em>Étudiant en BUT GEII</em></h1>
+    <h1 id="nameTitle"><span id="firstName">Maxime</span> <span id="lastName">JESTIN</span><br><em>Étudiant en BUT GEII</em></h1>
     <p class="lead">
-      Parcours Automatisme et Informatique Industrielle (AII).
+      À l'IUT de Brest, parcours Automatisme et Informatique Industrielle (AII) depuis la 2ᵉ année.
       J'aime concevoir des systèmes complets, du schéma électronique au programme qui les pilote.
     </p>
     <div class="btns">
@@ -319,16 +307,17 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
     <div class="section-title"><span class="num">01.</span><h2>À propos</h2></div>
     <div class="about">
       <div>
-        <p>Je suis en <strong>2ᵉ année de BUT Génie Électrique et Informatique Industrielle</strong> à l'IUT de [Ville]. Ce qui me plaît dans la formation, c'est de passer du concret (câbler, souder, mesurer) au code qui fait fonctionner le système.</p>
-        <p>Je m'intéresse particulièrement à <strong>l'automatisme industriel</strong> et aux <strong>systèmes embarqués</strong>. En dehors des cours, je bricole des projets à base de microcontrôleurs et je documente ce que je fais sur GitHub.</p>
+        <p>Je suis en <strong>2ᵉ année de BUT Génie Électrique et Informatique Industrielle</strong> à l'IUT de Brest : une 1ʳᵉ année en tronc commun (sans parcours), puis le parcours AII depuis 2026. Ce qui me plaît dans la formation, c'est de passer du concret (câbler, souder, mesurer) au code qui fait fonctionner le système.</p>
+        <p>Je m'intéresse particulièrement à <strong>l'automatisme industriel</strong> et aux <strong>systèmes embarqués</strong>. En dehors des cours, je pratique la <strong>guitare électrique</strong> et la <strong>couture</strong>.</p>
         <p>Je recherche une <strong>alternance pour ma 3ᵉ année</strong>, idéalement dans l'automatisme, la maintenance industrielle ou l'électronique embarquée.</p>
       </div>
       <dl class="facts">
         <dt>Formation</dt><dd>BUT GEII · parcours AII</dd>
-        <dt>Établissement</dt><dd>IUT de [Ville]</dd>
+        <dt>Établissement</dt><dd>IUT de Brest</dd>
         <dt>Disponibilité</dt><dd>Alternance dès sept. 2027</dd>
         <dt>Mobilité</dt><dd>[Région] · permis B</dd>
         <dt>Langues</dt><dd>Anglais B2</dd>
+        <dt>Loisirs</dt><dd>Guitare électrique, couture</dd>
       </dl>
     </div>
   </div>
@@ -336,114 +325,57 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
 
 <!-- =====================================================
      PROJETS : duplique un bloc <article> pour en ajouter un.
-     data-cat = "auto", "elec" ou "embarque" (pour les filtres).
      Pour mettre une photo : remplace le <svg> par
      <img src="images/mon-projet.jpg" alt="Description">
+     Les textes entre [crochets] sont à compléter avec tes vrais détails.
      ===================================================== -->
 <section id="projets" style="background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <div class="section-title"><span class="num">02.</span><h2>Projets</h2></div>
 
-    <div class="projects-head">
-      <div class="filters" role="group" aria-label="Filtrer les projets">
-        <button class="filter active" data-filter="all">Tous</button>
-        <button class="filter" data-filter="auto">Automatisme</button>
-        <button class="filter" data-filter="elec">Électronique</button>
-        <button class="filter" data-filter="embarque">Embarqué</button>
-      </div>
-      <div class="arrows">
-        <button class="arrow" id="prevBtn" aria-label="Projets précédents">←</button>
-        <button class="arrow" id="nextBtn" aria-label="Projets suivants">→</button>
-      </div>
-    </div>
-
-    <div class="projects" id="projectsRow">
+    <div class="projects">
 
       <!-- Projet 1 -->
-      <article class="card" data-cat="auto">
+      <article class="card">
         <div class="card-img">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M7 20h10M12 16v4M7 8h2M7 11h4M14 8h3v3h-3z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="3" width="10" height="9" rx="2"/><path d="M5 5v4M19 5v4M10 7h.01M14 7h.01"/><path d="M2 21c4 0 5-4 10-4s6 4 10 4"/><path d="M12 12v2"/></svg>
         </div>
         <div class="card-body">
-          <div class="card-meta">SAÉ · S3 · en binôme</div>
-          <h3>Tri automatique de pièces par couleur</h3>
-          <p>Programmation d'un automate pour piloter un convoyeur qui trie des pièces selon leur couleur, avec supervision sur IHM.</p>
+          <div class="card-meta">Projet · [année ou cadre]</div>
+          <h3>Robot suiveur de ligne</h3>
+          <p>Conception d'un robot mobile qui suit une ligne tracée au sol de façon autonome, en détectant sa position par rapport à la ligne et en corrigeant sa trajectoire.</p>
           <details>
             <summary>Détails du projet</summary>
             <ul>
-              <li>Analyse fonctionnelle et GRAFCET du cycle</li>
-              <li>Programmation en Ladder et ST sous TIA Portal</li>
-              <li>IHM tactile : marche/arrêt, compteurs, alarmes</li>
-              <li>Résultat : 98 % de pièces correctement triées en test</li>
+              <li>Conception du robot : [partie mécanique, électronique]</li>
+              <li>Détection de la ligne : [type de capteurs]</li>
+              <li>Commande des moteurs : [carte, langage]</li>
+              <li>Résultat : [vitesse, fiabilité, parcours réussi…]</li>
             </ul>
           </details>
-          <div class="chips"><span class="chip">Siemens S7-1200</span><span class="chip">TIA Portal</span><span class="chip">GRAFCET</span><span class="chip">IHM</span></div>
+          <div class="chips"><span class="chip">Robotique</span><span class="chip">Suivi de ligne</span></div>
         </div>
       </article>
 
       <!-- Projet 2 -->
-      <article class="card" data-cat="elec">
+      <article class="card">
         <div class="card-img">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h4v4H7zM15 7v2M15 13v4M7 15h4M11 9h4M11 15h4"/><circle cx="15" cy="11" r="1.5"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/><path d="M17 6h3M17 10h3"/></svg>
         </div>
         <div class="card-body">
-          <div class="card-meta">Projet perso · 2026</div>
-          <h3>Carte d'alimentation régulée 5 V / 3,3 V</h3>
-          <p>Conception complète d'une carte d'alimentation pour mes prototypes : schéma, routage, fabrication et tests.</p>
+          <div class="card-meta">Projet · [année ou cadre]</div>
+          <h3>Thermostat à thermistance</h3>
+          <p>Création d'un thermostat qui mesure la température grâce à une thermistance et régule le chauffage autour d'une valeur de consigne.</p>
           <details>
             <summary>Détails du projet</summary>
             <ul>
-              <li>Schéma et routage PCB double face sous KiCad</li>
-              <li>Régulateur à découpage + LDO, protection contre l'inversion</li>
-              <li>Soudure des composants CMS</li>
-              <li>Mesures à l'oscilloscope : ondulation &lt; 20 mV</li>
+              <li>Mesure de la température avec une thermistance : [CTN ou CTP, montage]</li>
+              <li>Conversion de la mesure en température : [méthode]</li>
+              <li>Commande du chauffage selon la consigne : [principe]</li>
+              <li>Résultat : [précision, essais réalisés]</li>
             </ul>
           </details>
-          <div class="chips"><span class="chip">KiCad</span><span class="chip">PCB</span><span class="chip">CMS</span><span class="chip">Oscilloscope</span></div>
-        </div>
-      </article>
-
-      <!-- Projet 3 -->
-      <article class="card" data-cat="embarque">
-        <div class="card-img">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><path d="M10 12h4"/></svg>
-        </div>
-        <div class="card-body">
-          <div class="card-meta">SAÉ · S2 · équipe de 4</div>
-          <h3>Régulation de température PID</h3>
-          <p>Régulation de la température d'une enceinte avec un microcontrôleur, une résistance chauffante et un ventilateur.</p>
-          <details>
-            <summary>Détails du projet</summary>
-            <ul>
-              <li>Acquisition capteur et commande en MLI</li>
-              <li>Identification du système et réglage du PID</li>
-              <li>Affichage des courbes en temps réel (Python)</li>
-              <li>Mon rôle : programmation du correcteur en C</li>
-            </ul>
-          </details>
-          <div class="chips"><span class="chip">STM32</span><span class="chip">C</span><span class="chip">PID</span><span class="chip">Python</span></div>
-        </div>
-      </article>
-
-      <!-- Projet 4 -->
-      <article class="card" data-cat="embarque">
-        <div class="card-img">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.2"/><path d="M12 3v3"/></svg>
-        </div>
-        <div class="card-body">
-          <div class="card-meta">Projet perso · 2025</div>
-          <h3>Station météo connectée</h3>
-          <p>Station qui mesure température, humidité et pression, et envoie les données vers un tableau de bord web.</p>
-          <details>
-            <summary>Détails du projet</summary>
-            <ul>
-              <li>ESP32 + capteur BME280 en I²C</li>
-              <li>Envoi des mesures en MQTT toutes les 5 minutes</li>
-              <li>Mise en veille profonde pour l'autonomie sur batterie</li>
-              <li>Code disponible sur GitHub</li>
-            </ul>
-          </details>
-          <div class="chips"><span class="chip">ESP32</span><span class="chip">I²C</span><span class="chip">MQTT</span><span class="chip">Arduino</span></div>
+          <div class="chips"><span class="chip">Thermistance</span><span class="chip">Thermostat</span><span class="chip">Régulation</span></div>
         </div>
       </article>
 
@@ -481,9 +413,14 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
     <div class="section-title"><span class="num">04.</span><h2>Parcours</h2></div>
     <div class="timeline">
       <div class="tl-item">
-        <div class="tl-date">2025 – aujourd'hui</div>
-        <h3>BUT GEII · parcours AII</h3>
-        <p>IUT de [Ville]. Électronique, automatisme, informatique industrielle, énergie.</p>
+        <div class="tl-date">2026 – aujourd'hui</div>
+        <h3>BUT GEII · 2ᵉ année, parcours AII</h3>
+        <p>IUT de Brest. Parcours Automatisme et Informatique Industrielle.</p>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2025 – 2026</div>
+        <h3>BUT GEII · 1ʳᵉ année, sans parcours</h3>
+        <p>IUT de Brest. Tronc commun : électronique, automatisme, informatique industrielle, énergie.</p>
       </div>
       <div class="tl-item">
         <div class="tl-date">2025</div>
@@ -602,34 +539,201 @@ footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted)
     try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
   });
 
-  // Filtres des projets
-  document.querySelectorAll('.filter').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const f = btn.dataset.filter;
-      document.querySelectorAll('.card').forEach(card => {
-        card.style.display = (f === 'all' || card.dataset.cat === f) ? '' : 'none';
-      });
-      row.scrollLeft = 0;
-      updateArrows();
+</script>
+<script>
+// =====================================================
+// BRAS ROBOTISÉ : dépose les lettres du prénom une par une.
+// SPEED : 1 = normal, 2 = deux fois plus vite.
+// ELBOW : 1 ou -1 pour plier le coude de l'autre côté.
+// Désactivé si le visiteur préfère réduire les animations.
+// =====================================================
+(function () {
+  const SPEED = 1;
+  const ELBOW = 1;
+  const HAND = 34;                       // du poignet au bout des doigts
+  const hero = document.getElementById('hero');
+  const svg = document.getElementById('arm');
+  const title = document.getElementById('nameTitle');
+  const first = document.getElementById('firstName');
+  const last = document.getElementById('lastName');
+  if (!hero || !svg || !title || !first || !last) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Le prénom est découpé en lettres (le texte reste lisible sans animation)
+  const chars = [...first.textContent.trim()];
+  first.textContent = '';
+  const letters = chars.map(ch => {
+    const sp = document.createElement('span');
+    sp.className = 'ltr';
+    sp.textContent = ch;
+    first.appendChild(sp);
+    return sp;
+  });
+  const probe = document.createElement('span');   // repère la ligne de base du texte
+  probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  first.appendChild(probe);
+
+  svg.innerHTML =
+    '<rect id="aTray" class="a-metal" rx="3" height="6"/>' +
+    '<text id="aLetter" class="a-letter" text-anchor="middle"></text>' +
+    '<rect id="aMount" class="a-metal" rx="3" width="64" height="10" y="0"/>' +
+    '<line id="aL1o" class="a-out"/><line id="aL2o" class="a-out"/>' +
+    '<line id="aL1i" class="a-in"/><line id="aL2i" class="a-in"/>' +
+    '<circle id="aJ0" r="9" class="a-joint"/><circle id="aJ1" r="7" class="a-joint"/>' +
+    '<g id="aHand">' +
+      '<line x1="0" y1="-34" x2="0" y2="-14" class="a-out" style="stroke-width:7"/>' +
+      '<circle cx="0" cy="-34" r="6" class="a-joint"/>' +
+      '<rect id="aPalm" class="a-metal" y="-18" height="7" rx="2"/>' +
+      '<rect id="aFL" class="a-metal" y="-12" width="5" height="26" rx="2"/>' +
+      '<rect id="aFR" class="a-metal" y="-12" width="5" height="26" rx="2"/>' +
+    '</g>';
+  const $ = id => svg.querySelector('#' + id);
+  const el = {
+    tray: $('aTray'), letter: $('aLetter'), mount: $('aMount'),
+    l1o: $('aL1o'), l2o: $('aL2o'), l1i: $('aL1i'), l2i: $('aL2i'),
+    j0: $('aJ0'), j1: $('aJ1'), hand: $('aHand'), palm: $('aPalm'), fl: $('aFL'), fr: $('aFR')
+  };
+  const ctx = document.createElement('canvas').getContext('2d');
+
+  // Géométrie (recalculée à chaque mesure)
+  let cap, top, hover, slots, tray, bx, by, L1, L2;
+  // État du bras : position du bout des doigts, ouverture de la pince (0 = serrée, 1 = ouverte)
+  const st = { x: 0, y: 0, open: 1, w: 30, letter: 'none', ch: '' };
+  let token = 0;
+
+  function measure() {
+    const hr = hero.getBoundingClientRect();
+    const cs = getComputedStyle(title);
+    const fs = parseFloat(cs.fontSize);
+    ctx.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
+    cap = ctx.measureText('M').actualBoundingBoxAscent || fs * 0.7;
+    top = probe.getBoundingClientRect().bottom - hr.top - cap;
+    hover = Math.max(18, Math.min(40, top - HAND - 12));
+    svg.setAttribute('viewBox', '0 0 ' + hr.width + ' ' + hr.height);
+    el.letter.style.fontFamily = cs.fontFamily;
+    el.letter.style.fontSize = fs + 'px';
+    el.letter.style.fontWeight = cs.fontWeight;
+
+    slots = letters.map(l => {
+      const r = l.getBoundingClientRect();
+      return { x: r.left + r.width / 2 - hr.left, w: r.width, y: top, hy: top - hover };
     });
+    const lastRight = last.getBoundingClientRect().right - hr.left;
+    const tx = Math.min(lastRight + 60, hr.width - 40);
+    tray = { x: tx, y: top, hy: top - hover };
+
+    bx = (tx + slots[0].x) / 2;
+    by = 20;
+    let dmax = 0;
+    slots.concat([tray]).forEach(p => { dmax = Math.max(dmax, Math.hypot(p.x - bx, p.y - HAND - by)); });
+    L1 = Math.max(dmax * 0.62, 70);
+    L2 = L1 * 0.9;
+  }
+
+  // Cinématique inverse d'un bras à deux segments
+  function ik(wx, wy) {
+    const dx = wx - bx, dy = wy - by;
+    const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(L1 - L2) + 0.5), L1 + L2 - 0.5);
+    const a = Math.atan2(dy, dx);
+    const A = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+    const ang = a + ELBOW * A;
+    return { ex: bx + L1 * Math.cos(ang), ey: by + L1 * Math.sin(ang), wx: bx + d * Math.cos(a), wy: by + d * Math.sin(a) };
+  }
+
+  const line = (e, x1, y1, x2, y2) => { e.setAttribute('x1', x1); e.setAttribute('y1', y1); e.setAttribute('x2', x2); e.setAttribute('y2', y2); };
+  const circ = (e, x, y) => { e.setAttribute('cx', x); e.setAttribute('cy', y); };
+
+  function render() {
+    const k = ik(st.x, st.y - HAND);
+    const tipY = k.wy + HAND;
+    line(el.l1o, bx, by, k.ex, k.ey); line(el.l1i, bx, by, k.ex, k.ey);
+    line(el.l2o, k.ex, k.ey, k.wx, k.wy); line(el.l2i, k.ex, k.ey, k.wx, k.wy);
+    circ(el.j0, bx, by); circ(el.j1, k.ex, k.ey);
+    el.mount.setAttribute('x', bx - 32);
+    el.hand.setAttribute('transform', 'translate(' + k.wx + ' ' + tipY + ')');
+    const g = st.w + 1 + st.open * 26;
+    el.palm.setAttribute('x', -(g / 2 + 10)); el.palm.setAttribute('width', g + 20);
+    el.fl.setAttribute('x', -g / 2 - 5); el.fr.setAttribute('x', g / 2);
+    el.tray.setAttribute('x', tray.x - 32); el.tray.setAttribute('width', 64);
+    el.tray.setAttribute('y', tray.y + cap + 2);
+    if (st.letter === 'none') {
+      el.letter.textContent = '';
+    } else {
+      el.letter.textContent = st.ch;
+      el.letter.setAttribute('x', st.letter === 'held' ? k.wx : tray.x);
+      el.letter.setAttribute('y', (st.letter === 'held' ? tipY : tray.y) + cap);
+    }
+  }
+
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function to(x, y, ms, open) {
+    const my = token, x0 = st.x, y0 = st.y, o0 = st.open;
+    const o1 = open === undefined ? o0 : open;
+    if (ms === undefined) ms = 250 + Math.hypot(x - x0, y - y0) * 0.45;
+    ms /= SPEED;
+    return new Promise((res, rej) => {
+      const t0 = performance.now();
+      const step = now => {
+        if (my !== token) return rej('abort');
+        const p = Math.min(1, (now - t0) / ms), e = ease(p);
+        st.x = x0 + (x - x0) * e; st.y = y0 + (y - y0) * e; st.open = o0 + (o1 - o0) * e;
+        render();
+        p < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function rest() {
+    st.x = tray.x; st.y = tray.hy; st.open = 1; st.letter = 'none';
+    render();
+  }
+
+  async function run() {
+    const my = ++token;
+    try {
+      title.classList.add('arm-on');
+      letters.forEach(l => l.classList.remove('in'));
+      measure(); rest(); svg.classList.add('on');
+      await sleep(400);
+      for (let i = 0; i < letters.length; i++) {
+        const s = slots[i];
+        st.w = s.w; st.ch = chars[i]; st.letter = 'tray';
+        await to(tray.x, tray.hy, undefined, 1);      // au-dessus du plateau
+        await to(tray.x, tray.y, 120);                // descend
+        await to(tray.x, tray.y, 90, 0);              // saisit la lettre
+        st.letter = 'held';
+        await to(tray.x, tray.hy, 120);               // remonte
+        await to(s.x, s.hy);                          // la porte
+        await to(s.x, s.y, 120);                      // la pose
+        st.letter = 'none'; letters[i].classList.add('in');
+        await to(s.x, s.y, 90, 1);                    // lâche
+      }
+      await to(tray.x, tray.hy, undefined, 1);        // retour au repos
+    } catch (e) {
+      if (e !== 'abort') { console.error(e); letters.forEach(l => l.classList.add('in')); title.classList.remove('arm-on'); }
+    }
+  }
+
+  // Si la fenêtre change de largeur : on affiche tout et on replace le bras
+  let lastW = hero.clientWidth, timer;
+  addEventListener('resize', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (hero.clientWidth === lastW) return;
+      lastW = hero.clientWidth;
+      token++;
+      letters.forEach(l => l.classList.add('in'));
+      title.classList.remove('arm-on');
+      measure(); rest();
+    }, 200);
   });
 
-  // Ligne déroulante des projets
-  const row = document.getElementById('projectsRow');
-  const prevBtn = document.getElementById('prevBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const step = () => (row.querySelector('.card:not([style*="none"])')?.offsetWidth || 320) + 20;
-  function updateArrows() {
-    prevBtn.disabled = row.scrollLeft <= 2;
-    nextBtn.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
-  }
-  prevBtn.addEventListener('click', () => row.scrollBy({ left: -step() }));
-  nextBtn.addEventListener('click', () => row.scrollBy({ left: step() }));
-  row.addEventListener('scroll', updateArrows);
-  window.addEventListener('resize', updateArrows);
-  updateArrows();
+  // On attend les polices pour mesurer correctement
+  const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsReady, sleep(1500)]).then(run);
+})();
 </script>
 </body>
 </html>
